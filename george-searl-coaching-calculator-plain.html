@@ -1,0 +1,452 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>George Searl Coaching Calculator</title>
+<style>
+  :root {
+    --text: #0f172a;
+    --muted: #64748b;
+    --border: #e2e8f0;
+    --bg: #ffffff;
+    --chip: #f1f5f9;
+    --primary: #0f172a;
+  }
+  * { box-sizing: border-box; }
+  html, body { height: 100%; }
+  body { margin: 0; font-family: system-ui, -apple-system, Segoe UI, Roboto, Arial, sans-serif; color: var(--text); background: var(--bg); }
+  .container { max-width: 1100px; margin: 0 auto; padding: 24px; }
+  .h1 { font-size: clamp(24px, 3vw, 36px); font-weight: 800; letter-spacing: -.02em; }
+  .muted { color: var(--muted); }
+  .grid { display: grid; gap: 16px; }
+  .grid-2 { grid-template-columns: 1fr; }
+  @media (min-width: 900px) { .grid-2 { grid-template-columns: 1fr 1fr; } }
+  .card { border: 1px solid var(--border); border-radius: 16px; background: #fff; overflow: hidden; }
+  .card-header { padding: 16px 16px 8px; }
+  .card-title { font-weight: 700; font-size: 16px; }
+  .card-content { padding: 0 16px 16px; }
+  .row { display:flex; align-items:center; justify-content:space-between; gap: 8px; }
+  .input { width: 100%; padding: 10px 12px; border: 1px solid var(--border); border-radius: 10px; }
+  .label { display:block; margin-bottom: 6px; font-weight: 600; font-size: 14px; }
+  .small { font-size: 12px; }
+  .btn { display:inline-block; padding: 10px 14px; border-radius: 10px; border: 1px solid var(--border); background: var(--primary); color: #fff; font-weight: 700; cursor: pointer; }
+  .btn.secondary { background: var(--chip); color: var(--text); }
+  .badge { display:inline-block; padding: 2px 8px; border-radius: 999px; background: var(--chip); color: var(--text); font-weight: 700; font-size: 12px; }
+  .box { border: 1px solid var(--border); border-radius: 14px; padding: 12px; text-align:center; }
+  .range { width: 100%; }
+  .kv { display:flex; align-items:center; justify-content:space-between; padding: 6px 0; }
+  .kv .k { font-size: 12px; color: var(--muted); }
+  .kv .v { font-weight: 700; font-size: 18px; }
+  .timeline-item { display:flex; align-items:center; justify-content:space-between; border: 1px solid var(--border); border-radius: 12px; padding: 10px 12px; }
+  .help { display:flex; gap:8px; align-items:flex-start; color: var(--muted); }
+  .help .dot { width:18px; height:18px; border-radius:999px; background: var(--chip); display:inline-grid; place-items:center; font-weight:700; }
+  .section-title { font-size: 14px; font-weight: 700; margin: 18px 0 8px; }
+</style>
+</head>
+<body>
+<div class="container">
+  <div class="h1">George Searl Coaching Calculator</div>
+  <div class="muted small" style="margin-top:6px">
+    US Navy circumference method for body fat, Katch–McArdle for BMR/TDEE. Protein = g/kg FFM, Fat = g/kg BW, Carbs = remaining.
+  </div>
+
+  <div class="grid grid-2" style="margin-top:16px">
+    <!-- Inputs -->
+    <div class="card">
+      <div class="card-header"><div class="card-title">Inputs</div></div>
+      <div class="card-content">
+        <div class="section-title">Sex</div>
+        <div class="row" style="gap:8px">
+          <label class="row" style="gap:6px">
+            <input type="radio" name="sex" id="sex-male" checked> Male
+          </label>
+          <label class="row" style="gap:6px">
+            <input type="radio" name="sex" id="sex-female"> Female
+          </label>
+        </div>
+
+        <div class="section-title">Measurements</div>
+        <div class="grid" style="grid-template-columns: repeat(3, 1fr)">
+          <div>
+            <label class="label" for="height">Height (cm)</label>
+            <input id="height" class="input" type="number" min="120" max="230" step="0.1" value="175">
+          </div>
+          <div>
+            <label class="label" for="weight">Weight (kg)</label>
+            <input id="weight" class="input" type="number" min="30" max="250" step="0.1" value="80">
+          </div>
+          <div>
+            <label class="label" for="neck">Neck (cm)</label>
+            <input id="neck" class="input" type="number" min="20" max="70" step="0.1" value="40">
+          </div>
+          <div>
+            <label class="label" for="waist">Waist (cm)</label>
+            <input id="waist" class="input" type="number" min="40" max="200" step="0.1" value="80">
+          </div>
+          <div id="hips-wrap" style="display:none">
+            <label class="label" for="hips">Hips (cm)</label>
+            <input id="hips" class="input" type="number" min="50" max="200" step="0.1" value="95">
+          </div>
+        </div>
+
+        <div class="section-title">Activity level</div>
+        <select id="activity" class="input">
+          <option value="sedentary">Sedentary (x1.2) • little/no exercise</option>
+          <option value="light">Light (x1.375) • 1–3 days/week</option>
+          <option value="moderate" selected>Moderate (x1.55) • 3–5 days/week</option>
+          <option value="very">Very (x1.725) • 6–7 days/week</option>
+          <option value="extra">Extra (x1.9) • physical job + training</option>
+        </select>
+
+        <div class="help" style="margin-top:12px">
+          <span class="dot">i</span>
+          <div class="small">Protein per kg FFM. Fat per kg BW. Carbs use remaining calories. Deficit% ↔ Weekly loss% are linked.</div>
+        </div>
+
+        <div style="margin-top:12px">
+          <button id="reset" class="btn secondary">Reset</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Results -->
+    <div class="card">
+      <div class="card-header"><div class="card-title">Results</div></div>
+      <div class="card-content">
+        <div class="grid" style="grid-template-columns:1fr 1fr">
+          <div class="box">
+            <div class="kv"><div><div class="k">Body fat</div><div class="k small">US Navy method</div></div><div class="v" id="bf">—</div></div>
+            <div class="kv"><div class="k">Lean body mass</div><div class="v" id="lbm">—</div></div>
+          </div>
+          <div class="box">
+            <div class="kv"><div><div class="k">BMR</div><div class="k small">Katch–McArdle</div></div><div class="v" id="bmr">—</div></div>
+            <div class="kv"><div class="k">TDEE</div><div class="v" id="tdee">—</div></div>
+          </div>
+        </div>
+
+        <div class="section-title">Deficit %</div>
+        <div class="row">
+          <input id="deficit" class="range" type="range" min="0" max="60" step="1" value="20">
+          <span class="badge" id="deficitBadge">20%</span>
+        </div>
+
+        <div class="grid" style="grid-template-columns:1fr 1fr; margin-top:8px">
+          <div class="box">
+            <div class="small muted">Calorie target</div>
+            <div class="v" id="calTarget">—</div>
+          </div>
+          <div class="box">
+            <div class="small muted">Deficit (kcal)</div>
+            <div class="v" id="calDef">—</div>
+          </div>
+        </div>
+
+        <div class="section-title">Macros</div>
+        <div class="grid" style="gap:14px">
+          <div>
+            <div class="row">
+              <div class="label">Protein g/kg FFM</div>
+              <span class="badge" id="protBadge">2.20 g/kg</span>
+            </div>
+            <input id="prot" class="range" type="range" min="1.2" max="4.4" step="0.05" value="2.2">
+          </div>
+          <div>
+            <div class="row">
+              <div class="label">Fat g/kg BW</div>
+              <span class="badge" id="fatBadge">0.70 g/kg</span>
+            </div>
+            <input id="fat" class="range" type="range" min="0.4" max="2.0" step="0.05" value="0.7">
+          </div>
+
+          <div class="grid" style="grid-template-columns: repeat(3, 1fr); margin-top:6px">
+            <div class="box"><div class="small muted">Protein</div><div class="v" id="protG">—</div></div>
+            <div class="box"><div class="small muted">Fat</div><div class="v" id="fatG">—</div></div>
+            <div class="box"><div class="small muted">Carbs</div><div class="v" id="carbG">—</div></div>
+          </div>
+          <div class="small muted">4 kcal/g (protein & carbs), 9 kcal/g (fat). Carbs are whatever’s left after protein + fat.</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Target + Diet Length -->
+  <div class="grid grid-2" style="margin-top:16px">
+    <div class="card">
+      <div class="card-header"><div class="card-title">Target Weight</div></div>
+      <div class="card-content">
+        <div class="row">
+          <div class="label">Target Weight (kg)</div>
+          <span class="badge" id="targetBadge">80.0 kg</span>
+        </div>
+        <input id="target" class="range" type="range" min="30" max="80" step="0.5" value="80">
+        <div class="grid" style="grid-template-columns:1fr 1fr; margin-top:8px">
+          <div class="box"><div class="small muted">Goal weight</div><div class="v" id="goalW">80.0 kg</div></div>
+          <div class="box"><div class="small muted">To lose</div><div class="v" id="toLose">0.0 kg</div></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-header"><div class="card-title">Diet Length</div></div>
+      <div class="card-content">
+        <div class="row">
+          <div class="label">Weekly loss % of BW</div>
+          <span class="badge" id="weeklyBadge">0.75%</span>
+        </div>
+        <input id="weekly" class="range" type="range" min="0.25" max="1.5" step="0.05" value="0.75">
+        <div class="grid" style="grid-template-columns: repeat(3, 1fr); margin-top:8px">
+          <div class="box"><div class="small muted">Per week</div><div class="v" id="perWeek">0.00 kg</div></div>
+          <div class="box"><div class="small muted">Weeks</div><div class="v" id="weeks">0</div></div>
+          <div class="box"><div class="small muted">Months</div><div class="v" id="months">0.0</div></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Timeline -->
+  <div class="card" style="margin-top:16px">
+    <div class="card-header"><div class="card-title">Timeline</div></div>
+    <div class="card-content">
+      <div class="small">Start: <span id="startDate"></span></div>
+      <div class="small">End: <span id="endDate"></span></div>
+      <div class="small" style="margin-top:6px">Blocks</div>
+      <div class="grid" id="timeline" style="margin-top:8px"></div>
+    </div>
+  </div>
+
+  <div class="grid" style="grid-template-columns: repeat(3, 1fr); margin-top:16px">
+    <div class="card">
+      <div class="card-header"><div class="card-title">Fat loss preset</div></div>
+      <div class="card-content"><button id="preset-fatloss" class="btn">Apply</button></div>
+    </div>
+    <div class="card">
+      <div class="card-header"><div class="card-title">Maintenance preset</div></div>
+      <div class="card-content"><button id="preset-maint" class="btn">Apply</button></div>
+    </div>
+    <div class="card">
+      <div class="card-header"><div class="card-title">Performance preset</div></div>
+      <div class="card-content"><button id="preset-perf" class="btn">Apply</button></div>
+    </div>
+  </div>
+
+  <div class="muted small" style="margin-top:18px">
+    Estimates only; not medical advice.
+  </div>
+</div>
+
+<script>
+(function(){
+  const $ = (id) => document.getElementById(id);
+  const clamp = (n, min, max) => Math.min(Math.max(n, min), max);
+  const round = (n, d = 2) => { const p = Math.pow(10, d); return Math.round((n + Number.EPSILON) * p) / p; };
+  const ACT = { sedentary: 1.2, light: 1.375, moderate: 1.55, very: 1.725, extra: 1.9 };
+  const KCAL_PER_KG = 7700;
+
+  function navyBodyFat({ sex, heightCm, neckCm, waistCm, hipsCm }) {
+    if (!heightCm || !neckCm || !waistCm || (sex === "female" && !hipsCm)) return NaN;
+    const log10 = (x) => Math.log10(x);
+    if (sex === "male") {
+      const denom = 1.0324 - 0.19077 * log10(waistCm - neckCm) + 0.15456 * log10(heightCm);
+      return 495 / denom - 450;
+    } else {
+      const denom = 1.29579 - 0.35004 * log10(waistCm + (hipsCm || 0) - neckCm) + 0.221 * log10(heightCm);
+      return 495 / denom - 450;
+    }
+  }
+  function katchMcArdleBMR(weightKg, bodyFatPct) {
+    if (!weightKg || !isFinite(bodyFatPct)) return NaN;
+    const lbm = weightKg * (1 - bodyFatPct / 100);
+    return 370 + 21.6 * lbm;
+  }
+  function deficitToWeeklyPct(deficitPct, tdee, weightKg) {
+    if (!isFinite(deficitPct) || !isFinite(tdee) || !isFinite(weightKg) || tdee <= 0 || weightKg <= 0) return NaN;
+    const weeklyDeficit = tdee * (deficitPct / 100) * 7;
+    const weeklyKg = weeklyDeficit / KCAL_PER_KG;
+    return (weeklyKg / weightKg) * 100;
+  }
+  function weeklyPctToDeficit(weeklyPct, tdee, weightKg) {
+    if (!isFinite(weeklyPct) || !isFinite(tdee) || !isFinite(weightKg) || tdee <= 0 || weightKg <= 0) return NaN;
+    const weeklyKg = (weeklyPct / 100) * weightKg;
+    const weeklyDeficit = weeklyKg * KCAL_PER_KG;
+    return (weeklyDeficit / (tdee * 7)) * 100;
+  }
+  function addWeeks(date, weeks) {
+    const d = new Date(date);
+    d.setDate(d.getDate() + Math.round(weeks * 7));
+    return d;
+  }
+
+  // elements
+  const sexMale = $("sex-male");
+  const sexFemale = $("sex-female");
+  const height = $("height");
+  const weight = $("weight");
+  const neck = $("neck");
+  const waist = $("waist");
+  const hips = $("hips");
+  const hipsWrap = $("hips-wrap");
+  const activity = $("activity");
+  const deficit = $("deficit");
+  const deficitBadge = $("deficitBadge");
+  const prot = $("prot");
+  const protBadge = $("protBadge");
+  const fat = $("fat");
+  const fatBadge = $("fatBadge");
+  const target = $("target");
+  const targetBadge = $("targetBadge");
+  const weekly = $("weekly");
+  const weeklyBadge = $("weeklyBadge");
+
+  const outBF = $("bf");
+  const outLBM = $("lbm");
+  const outBMR = $("bmr");
+  const outTDEE = $("tdee");
+  const outCalTarget = $("calTarget");
+  const outCalDef = $("calDef");
+  const outProtG = $("protG");
+  const outFatG = $("fatG");
+  const outCarbG = $("carbG");
+  const outGoalW = $("goalW");
+  const outToLose = $("toLose");
+  const outPerWeek = $("perWeek");
+  const outWeeks = $("weeks");
+  const outMonths = $("months");
+  const startDateEl = $("startDate");
+  const endDateEl = $("endDate");
+  const timeline = $("timeline");
+
+  let lastChanged = "deficit"; // "deficit" | "weekly"
+
+  function readSex() { return sexFemale.checked ? "female" : "male"; }
+
+  function recalc() {
+    hipsWrap.style.display = readSex() === "female" ? "" : "none";
+    target.max = String(parseFloat(weight.value) || 0);
+    if (parseFloat(target.value) > parseFloat(weight.value)) target.value = weight.value;
+
+    const sex = readSex();
+    const heightCm = parseFloat(height.value);
+    const weightKg = parseFloat(weight.value);
+    const neckCm = parseFloat(neck.value);
+    const waistCm = parseFloat(waist.value);
+    const hipsCm = parseFloat(hips.value);
+    const protPerKgFFM = parseFloat(prot.value);
+    const fatPerKgBW = parseFloat(fat.value);
+    const act = activity.value;
+    let deficitPct = parseFloat(deficit.value);
+    let weeklyPct = parseFloat(weekly.value);
+
+    const bodyFatPct = navyBodyFat({ sex, heightCm, neckCm, waistCm, hipsCm: sex === "female" ? hipsCm : undefined });
+    const bf = isFinite(bodyFatPct) ? clamp(bodyFatPct, 2, 70) : NaN;
+    const lbmKg = isFinite(bf) ? weightKg * (1 - bf/100) : NaN;
+    const bmr = katchMcArdleBMR(weightKg, bf);
+    const tdee = isFinite(bmr) ? bmr * ACT[act] : NaN;
+
+    if (isFinite(tdee) && isFinite(weightKg)) {
+      if (lastChanged === "deficit") {
+        const pct = deficitToWeeklyPct(deficitPct, tdee, weightKg);
+        if (isFinite(pct)) weeklyPct = clamp(round(pct, 2), 0.25, 1.5);
+        weekly.value = String(weeklyPct);
+      } else {
+        const pct = weeklyPctToDeficit(weeklyPct, tdee, weightKg);
+        if (isFinite(pct)) deficitPct = clamp(Math.round(pct), 0, 60);
+        deficit.value = String(deficitPct);
+      }
+    }
+
+    const calorieTarget = isFinite(tdee) ? Math.max(0, tdee * (1 - deficitPct/100)) : 0;
+    const proteinGrams = isFinite(lbmKg) ? Math.max(0, Math.round(lbmKg * protPerKgFFM)) : 0;
+    const fatGrams = Math.max(0, Math.round(fatPerKgBW * weightKg));
+    const remainingForCarbs = Math.max(0, calorieTarget - (proteinGrams*4 + fatGrams*9));
+    const carbsGrams = Math.round(remainingForCarbs / 4);
+
+    outBF.textContent = isFinite(bf) ? round(bf) + "%" : "—";
+    outLBM.textContent = isFinite(lbmKg) ? round(lbmKg,1) + " kg" : "—";
+    outBMR.textContent = isFinite(bmr) ? Math.round(bmr) + " kcal/day" : "—";
+    outTDEE.textContent = isFinite(tdee) ? Math.round(tdee) + " kcal/day" : "—";
+    deficitBadge.textContent = Math.round(deficitPct) + "%";
+    outCalTarget.textContent = isFinite(tdee) ? Math.round(calorieTarget) + " kcal" : "—";
+    outCalDef.textContent = isFinite(tdee) ? Math.round(tdee - calorieTarget) : "—";
+    protBadge.textContent = protPerKgFFM.toFixed(2) + " g/kg";
+    fatBadge.textContent = fatPerKgBW.toFixed(2) + " g/kg";
+    outProtG.textContent = isFinite(calorieTarget) && isFinite(lbmKg) ? proteinGrams : "—";
+    outFatG.textContent = isFinite(calorieTarget) ? fatGrams : "—";
+    outCarbG.textContent = isFinite(calorieTarget) ? carbsGrams : "—";
+
+    const targetW = parseFloat(target.value);
+    targetBadge.textContent = round(targetW,1) + " kg";
+    outGoalW.textContent = round(targetW,1) + " kg";
+    const toLose = Math.max(0, weightKg - targetW);
+    outToLose.textContent = round(toLose,1) + " kg";
+
+    const weeklyLossKg = round((weeklyPct/100) * weightKg, 2);
+    outPerWeek.textContent = round(weeklyLossKg, 2) + " kg";
+    const dietWeeks = weeklyLossKg > 0 ? Math.ceil(toLose / weeklyLossKg) : 0;
+    outWeeks.textContent = dietWeeks;
+    outMonths.textContent = round(dietWeeks / 4.345, 1);
+    weeklyBadge.textContent = round(weeklyPct, 2) + "%";
+
+    const start = new Date();
+    startDateEl.textContent = start.toLocaleDateString();
+    let weeksRemaining = dietWeeks;
+    let cursor = new Date(start);
+    timeline.innerHTML = "";
+    while (weeksRemaining > 0) {
+      const cutWeeks = Math.min(6, weeksRemaining);
+      const cutStart = new Date(cursor);
+      const cutEnd = addWeeks(cursor, cutWeeks);
+      const cutKg = round(cutWeeks * weeklyLossKg, 1);
+      const divCut = document.createElement("div");
+      divCut.className = "timeline-item";
+      divCut.innerHTML = `<div class="small">Cut — ${cutWeeks} wk${cutWeeks>1?"s":""} • ~${cutKg} kg</div>
+                          <div class="small muted">${cutStart.toLocaleDateString()} → ${cutEnd.toLocaleDateString()}</div>`;
+      timeline.appendChild(divCut);
+      weeksRemaining -= cutWeeks;
+      cursor = new Date(cutEnd);
+      if (weeksRemaining > 0) {
+        const breakStart = new Date(cursor);
+        const breakEnd = addWeeks(cursor, 1);
+        const divBreak = document.createElement("div");
+        divBreak.className = "timeline-item";
+        divBreak.innerHTML = `<div class="small">Diet break — 1 wk</div>
+                              <div class="small muted">${breakStart.toLocaleDateString()} → ${breakEnd.toLocaleDateString()}</div>`;
+        timeline.appendChild(divBreak);
+        cursor = new Date(breakEnd);
+      }
+    }
+    const end = cursor;
+    endDateEl.textContent = end.toLocaleDateString();
+  }
+
+  // event listeners
+  sexMale.addEventListener("change", ()=> { lastChanged = "deficit"; recalc(); });
+  sexFemale.addEventListener("change", ()=> { lastChanged = "deficit"; recalc(); });
+  [height, weight, neck, waist, hips].forEach(el => el.addEventListener("input", ()=> { lastChanged = "deficit"; recalc(); }));
+  activity.addEventListener("change", ()=> { lastChanged = "deficit"; recalc(); });
+  deficit.addEventListener("input", ()=> { lastChanged = "deficit"; recalc(); });
+  prot.addEventListener("input", ()=> { lastChanged = "deficit"; recalc(); });
+  fat.addEventListener("input", ()=> { lastChanged = "deficit"; recalc(); });
+  target.addEventListener("input", ()=> { lastChanged = "deficit"; recalc(); });
+  weekly.addEventListener("input", ()=> { lastChanged = "weekly"; recalc(); });
+
+  $("preset-fatloss").addEventListener("click", ()=> { prot.value = "2.4"; fat.value = "0.7"; deficit.value = "20"; lastChanged = "deficit"; recalc(); });
+  $("preset-maint").addEventListener("click", ()=> { prot.value = "2.0"; fat.value = "0.6"; deficit.value = "0"; lastChanged = "deficit"; recalc(); });
+  $("preset-perf").addEventListener("click", ()=> { prot.value = "2.0"; fat.value = "0.6"; deficit.value = "5"; lastChanged = "deficit"; recalc(); });
+
+  $("reset").addEventListener("click", ()=> {
+    sexMale.checked = true;
+    sexFemale.checked = false;
+    height.value = "175"; weight.value = "80"; neck.value = "40"; waist.value = "80";
+    hips.value = "95"; activity.value = "moderate"; prot.value = "2.2"; fat.value = "0.7";
+    target.value = weight.value; weekly.value = "0.75"; deficit.value = "20"; lastChanged = "deficit";
+    recalc();
+  });
+
+  // initialize target slider max and values
+  target.max = weight.value;
+  recalc();
+})();
+</script>
+</body>
+</html>
